@@ -157,11 +157,49 @@ def all_flow(data_path="Churn_Modelling.csv", model_path="churn_model.pkl"):
     predict_task(model, X_test)
 
 
+@task(name="Démarrer FastAPI", log_prints=True)
+def start_api_task():
+    """Lancer Uvicorn en arrière-plan, avec un journal local."""
+    import socket
+    import time
+
+    host, port = "127.0.0.1", 8000
+    with socket.socket() as conn:
+        if conn.connect_ex((host, port)) == 0:
+            print("Un service utilise déjà http://127.0.0.1:8000")
+            return
+
+    output_path = ROOT / "uvicorn.log"
+    with output_path.open("ab") as output:
+        proc = subprocess.Popen(  # nosec B603 - commande Python locale fixe
+            [sys.executable, "-m", "uvicorn", "app:app", "--host", host,
+             "--port", str(port)],
+            cwd=ROOT, stdin=subprocess.DEVNULL,
+            stdout=output, stderr=subprocess.STDOUT, start_new_session=True,
+        )
+    for _ in range(40):
+        if proc.poll() is not None:
+            raise RuntimeError(f"Uvicorn s'est arrêté; voir {output_path}")
+        with socket.socket() as conn:
+            conn.settimeout(0.25)
+            if conn.connect_ex((host, port)) == 0:
+                print("API prête : http://127.0.0.1:8000/docs")
+                return
+        time.sleep(0.25)
+    raise RuntimeError(f"API non disponible; voir {output_path}")
+
+
+@flow(name="api", log_prints=True)
+def api_flow():
+    """Flow Prefect qui démarre le service REST en tâche détachée."""
+    start_api_task()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Atelier 3 : pipeline Prefect")
     parser.add_argument(
         "--flow",
-        choices=["all", "train", "entrainement", "evaluate", "code"],
+        choices=["all", "train", "entrainement", "evaluate", "code", "api"],
         default="all",
     )
     parser.add_argument("--data", default="Churn_Modelling.csv")
@@ -176,5 +214,7 @@ if __name__ == "__main__":
         train_flow(data_path, model_path)
     elif args.flow == "evaluate":
         evaluate_flow(data_path, model_path)
+    elif args.flow == "api":
+        api_flow()
     else:
         code_flow()

@@ -92,3 +92,8 @@ def load_model(filename="churn_model.pkl"):
     print("Model loaded successfully!")
 
     return model
+
+
+def predict(model, features):
+    """Prédire avec un modèle déjà entraîné et les variables prétraitées."""
+    return model.predict(features)

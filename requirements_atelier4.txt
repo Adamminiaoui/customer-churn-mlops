@@ -1,0 +1,3 @@
+# Version compatible avec le Prefect 3.8.8 utilisé pour Python 3.10 dans Atelier 3
+fastapi==0.149.0
+uvicorn>=0.30,<1

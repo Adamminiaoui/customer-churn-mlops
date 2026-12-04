@@ -1,0 +1,7 @@
+# Compatible avec Ubuntu / Python 3.10.12 (Atelier 1)
+prefect==3.8.8
+black>=24,<26
+ruff>=0.9,<1
+bandit>=1.8,<2
+pytest>=8,<9
+fastapi==0.149.0
